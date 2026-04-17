@@ -1,0 +1,44 @@
+name: Deploy to GitHub Pages # Название процесса
+
+on:
+  push:
+    branches: [main] # Запускать при пуше в ветку main
+
+permissions: # Разрешения на запись для публикации
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build_site:
+    runs-on: ubuntu-latest # Используем виртуальную машину с Linux
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4 # Копируем код проекта в виртуалку
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20 # Устанавливаем Node.js
+
+      - name: Install dependencies
+        run: npm ci # Чистая установка библиотек
+
+      - name: Build
+        run: npm run build # Запуск сборки проекта (создаст папку dist)
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist # Указываем папку, которую нужно опубликовать (обычно dist или build)
+
+  deploy:
+    needs: build_site
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
